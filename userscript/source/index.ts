@@ -22,7 +22,7 @@ const UserscriptName = 'Crackle'
 
 import { OriginalUint8Array } from './intrinsics.js'
 import { IsGFPSchedule, IsNaverWaterfall, IsSeoraksanEndpoint } from './tunneled-schema.js'
-import { GFPScheduleBlock, NaverWaterfallBlock, type SeoraksanEndpoint, SeoraksanEndpointBlock } from './resource.js'
+import { GFPScheduleBlock, NaverWaterfallBlock, type SeoraksanEndpoint, type SeoraksanAliasedEndpoint, SeoraksanEndpointBlock } from './resource.js'
 import { InstallXHRStatusMock, type XHRStatusMockRule } from './xhr-status-mock.js'
 import { UnionArrays } from './arrrayext.js'
 import { IsArrayBuffer, IsTypedArray, StartsWithBytes, type Uint8ArrayConstructorParameters } from './uint8array-utils.js'
@@ -53,8 +53,8 @@ Win.Uint8Array = new Proxy(Win.Uint8Array, {
           // oxlint-disable-next-line typescript/no-unsafe-return 
           return Reflect.construct(Target, [Msg])
         case IsSeoraksanEndpoint(TextDecoderInstance):
-          Msg = new TextEncoder().encode(JSON.stringify(SeoraksanEndpointBlock(JSON.parse(TextDecoderInstance) as SeoraksanEndpoint)))
-          console.debug(`[${UserscriptName}] Detected Seoraksan endpoint request with playerAdDisplayResponse`)
+          Msg = new TextEncoder().encode(JSON.stringify(SeoraksanEndpointBlock(JSON.parse(TextDecoderInstance) as SeoraksanEndpoint | SeoraksanAliasedEndpoint)))
+          console.debug(`[${UserscriptName}] Detected Seoraksan endpoint request with playerAdDisplayResponse or aliased livePlaybackJson`)
           // oxlint-disable-next-line typescript/no-unsafe-return 
           return Reflect.construct(Target, [Msg])
 

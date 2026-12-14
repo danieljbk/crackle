@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { IsGFPSchedule, IsNaverWaterfall } from '@userscript/tunneled-schema.js'
+import { IsGFPSchedule, IsNaverWaterfall, IsSeoraksanEndpoint } from '@userscript/tunneled-schema.js'
 
 test('IsGFPSchedule returns true for valid GFPSchedule', () => {
   const Sample = {
@@ -628,4 +628,98 @@ test('IsNaverWaterfall returns true for valid NaverWaterfall at LCK VOD', () => 
   }
 
   expect(IsNaverWaterfall(JSON.stringify(Sample))).toBeTruthy()
+})
+
+test('IsSeoraksanEndpoint returns true for valid Seoraksan with playerAdDisplayResponse', () => {
+  const Sample = {
+    'code': 200,
+    'message': null,
+    'content': {
+      'playerAdDisplayResponse': {
+        'preRoll': true,
+        'midRoll': true,
+        'postRoll': true
+      },
+      'livePlaybackJson': null
+    }
+  }
+
+  expect(IsSeoraksanEndpoint(JSON.stringify(Sample))).toBeTruthy()
+})
+
+test('IsSeoraksanEndpoint returns true for valid Seoraksan with aliased livePlaybackJson', () => {
+  const Sample = {
+    'code': 200,
+    'message': null,
+    'content': {
+      'livePlaybackJson': {
+        'liveId': true,
+        'chatChannelId': true
+      }
+    }
+  }
+
+  expect(IsSeoraksanEndpoint(JSON.stringify(Sample))).toBeTruthy()
+})
+
+test('IsSeoraksanEndpoint returns false for livePlaybackJson with real identifiers', () => {
+  const Sample = {
+    'code': 200,
+    'message': null,
+    'content': {
+      'livePlaybackJson': {
+        'liveId': 12345678,
+        'chatChannelId': 'N00000'
+      }
+    }
+  }
+
+  expect(IsSeoraksanEndpoint(JSON.stringify(Sample))).toBeFalsy()
+})
+
+test('IsSeoraksanEndpoint returns false for live detail', () => {
+  const Sample = {
+    'code': 200,
+    'message': null,
+    'content': {
+      'liveId': 12345678,
+      'liveTitle': 'title',
+      'status': 'OPEN',
+      'chatChannelId': 'N00000',
+      'livePlaybackJson': null,
+      'playbackLiveId': null,
+      'adParameter': {
+        'tag': 'none'
+      },
+      'dab': false,
+      'skipPreRollAd': false
+    }
+  }
+
+  expect(IsSeoraksanEndpoint(JSON.stringify(Sample))).toBeFalsy()
+})
+
+test('IsSeoraksanEndpoint returns false for live playback json', () => {
+  const Sample = {
+    'code': 200,
+    'message': null,
+    'content': {
+      'playbackJson': '{"meta":{"liveId":"12345678"}}',
+      'playbackLiveId': 12345678,
+      'pq': [],
+      'tmp': true
+    }
+  }
+
+  expect(IsSeoraksanEndpoint(JSON.stringify(Sample))).toBeFalsy()
+})
+
+test('IsSeoraksanEndpoint returns false for null content', () => {
+  const Sample = {
+    'code': 200,
+    'message': 'SUCCESS',
+    'content': null
+  }
+
+  expect(IsSeoraksanEndpoint(JSON.stringify(Sample))).toBeFalsy()
 })
