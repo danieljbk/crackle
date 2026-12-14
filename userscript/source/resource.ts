@@ -117,8 +117,28 @@ export interface SeoraksanEndpoint {
   }
 }
 
-export function SeoraksanEndpointBlock(Data: SeoraksanEndpoint) {
-  Data.content.playerAdDisplayResponse.preRoll = false
-  Data.content.playerAdDisplayResponse.midRoll = false
+export interface SeoraksanAliasedEndpoint {
+  // oxlint-disable-next-line crackle/pascal-case
+  code: number
+  // oxlint-disable-next-line crackle/pascal-case
+  content: {
+    // oxlint-disable-next-line crackle/pascal-case
+    livePlaybackJson: {
+      // oxlint-disable-next-line crackle/pascal-case
+      liveId: boolean
+      // oxlint-disable-next-line crackle/pascal-case
+      chatChannelId: boolean
+    }
+  }
+}
+
+export function SeoraksanEndpointBlock(Data: SeoraksanEndpoint | SeoraksanAliasedEndpoint) {
+  if ('playerAdDisplayResponse' in Data.content) {
+    Data.content.playerAdDisplayResponse.preRoll = false
+    Data.content.playerAdDisplayResponse.midRoll = false
+  } else {
+    Data.content.livePlaybackJson.liveId = false
+    Data.content.livePlaybackJson.chatChannelId = false
+  }
   return Data
 }
