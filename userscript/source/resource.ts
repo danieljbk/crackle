@@ -117,8 +117,34 @@ export interface SeoraksanEndpoint {
   }
 }
 
-export function SeoraksanEndpointBlock(Data: SeoraksanEndpoint) {
-  Data.content.playerAdDisplayResponse.preRoll = false
-  Data.content.playerAdDisplayResponse.midRoll = false
+// A Seoraksan reply whose flags are aliased under livePlaybackJson: liveId is preRoll and
+// chatChannelId is midRoll. See "Seoraksan reply format" in tunneled-schema.ts.
+export interface SeoraksanAliasedEndpoint {
+  // oxlint-disable-next-line crackle/pascal-case
+  code: number
+  // oxlint-disable-next-line crackle/pascal-case
+  content: {
+    // oxlint-disable-next-line crackle/pascal-case
+    livePlaybackJson: {
+      // oxlint-disable-next-line crackle/pascal-case
+      liveId: boolean
+      // oxlint-disable-next-line crackle/pascal-case
+      chatChannelId: boolean
+    }
+  }
+}
+
+// Turns pre-roll and mid-roll off in a Seoraksan reply, in whichever shape carries the flags.
+// The shape is chosen by the same test the page uses, so the flags written here are the ones
+// the page reads. Everything else in Data is left as it is. Mutates and returns Data.
+// REQUIRES: IsSeoraksanEndpoint(JSON.stringify(Data))
+export function SeoraksanEndpointBlock(Data: SeoraksanEndpoint | SeoraksanAliasedEndpoint) {
+  if ('playerAdDisplayResponse' in Data.content) {
+    Data.content.playerAdDisplayResponse.preRoll = false
+    Data.content.playerAdDisplayResponse.midRoll = false
+  } else {
+    Data.content.livePlaybackJson.liveId = false
+    Data.content.livePlaybackJson.chatChannelId = false
+  }
   return Data
 }

@@ -58,16 +58,46 @@ export function IsNaverWaterfall(Data: string) {
   }).SafeParse(JSON.parse(Data)).Success
 }
 
+// Seoraksan reply format
+// ======================
+// The ad-decision endpoint (/service/v1/seoraksan) tells the page whether to run pre-roll and
+// mid-roll ads. It answers in one of two shapes:
+//
+//   reply    := { code: 200, content: explicit | aliased, ... }
+//   explicit := { playerAdDisplayResponse: { preRoll: bool, midRoll: bool, postRoll: true }, ... }
+//   aliased  := { livePlaybackJson: { liveId: bool, chatChannelId: bool } }
+//
+// The page chooses between them with `'playerAdDisplayResponse' in content`, so `aliased` only
+// applies when that key is absent. There, liveId carries preRoll and chatChannelId carries
+// midRoll. Real playback data has a number and a string in those two fields, never booleans,
+// which is what keeps `aliased` from matching live detail or live playback replies.
+const SeoraksanExplicitContent = MiniSchema.Schema.LooseObject({
+  playerAdDisplayResponse: MiniSchema.Schema.LooseObject({
+    preRoll: MiniSchema.Schema.Boolean(),
+    midRoll: MiniSchema.Schema.Boolean(),
+    postRoll: MiniSchema.Schema.Boolean().Refine(P => P === true, 'Expected SeoraksanEndpoint content.playerAdDisplayResponse.postRoll to be true')
+  }).Refine(P => !!P, 'Expected SeoraksanEndpoint content.playerAdDisplayResponse'),
+  livePlaybackJson: MiniSchema.Schema.Unknown()
+})
+
+const SeoraksanAliasedContent = MiniSchema.Schema.LooseObject({
+  livePlaybackJson: MiniSchema.Schema.LooseObject({
+    liveId: MiniSchema.Schema.Boolean(),
+    chatChannelId: MiniSchema.Schema.Boolean()
+  })
+})
+
+const IsRecord = (Value: unknown): Value is Record<string, unknown> => typeof Value === 'object' && Value !== null && !Array.isArray(Value)
+
+// Returns true iff Data is a Seoraksan reply in either shape above, that is, iff the page would
+// read two boolean ad flags from it.
+// REQUIRES: Data is valid JSON.
 export function IsSeoraksanEndpoint(Data: string): boolean {
-  return MiniSchema.Schema.LooseObject({
-    code: MiniSchema.Schema.Number().Refine(C => C === 200, 'Expected SeoraksanEndpoint code to be 200'),
-    content: MiniSchema.Schema.LooseObject({
-      playerAdDisplayResponse: MiniSchema.Schema.LooseObject({
-        preRoll: MiniSchema.Schema.Boolean(),
-        midRoll: MiniSchema.Schema.Boolean(),
-        postRoll: MiniSchema.Schema.Boolean().Refine(P => P === true, 'Expected SeoraksanEndpoint content.playerAdDisplayResponse.postRoll to be true')
-      }).Refine(P => !!P, 'Expected SeoraksanEndpoint content.playerAdDisplayResponse'),
-      livePlaybackJson: MiniSchema.Schema.Unknown()
-    }).Refine(C => !!C, 'Expected SeoraksanEndpoint content')
-  }).SafeParse(JSON.parse(Data)).Success
+  const Reply: unknown = JSON.parse(Data)
+  if (!IsRecord(Reply) || Reply['code'] !== 200 || !IsRecord(Reply['content'])) {
+    return false
+  }
+  // Validate only the shape the page would read, chosen the way the page chooses it.
+  const Content = 'playerAdDisplayResponse' in Reply['content'] ? SeoraksanExplicitContent : SeoraksanAliasedContent
+  return Content.SafeParse(Reply['content']).Success
 }
