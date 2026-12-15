@@ -58,6 +58,11 @@ export function IsNaverWaterfall(Data: string) {
   }).SafeParse(JSON.parse(Data)).Success
 }
 
+const SeoraksanAliasedFlags = MiniSchema.Schema.Object({
+  liveId: MiniSchema.Schema.Boolean(),
+  chatChannelId: MiniSchema.Schema.Boolean()
+})
+
 export function IsSeoraksanEndpoint(Data: string): boolean {
   return MiniSchema.Schema.LooseObject({
     code: MiniSchema.Schema.Number().Refine(C => C === 200, 'Expected SeoraksanEndpoint code to be 200'),
@@ -66,8 +71,8 @@ export function IsSeoraksanEndpoint(Data: string): boolean {
         preRoll: MiniSchema.Schema.Boolean(),
         midRoll: MiniSchema.Schema.Boolean(),
         postRoll: MiniSchema.Schema.Boolean().Refine(P => P === true, 'Expected SeoraksanEndpoint content.playerAdDisplayResponse.postRoll to be true')
-      }).Refine(P => !!P, 'Expected SeoraksanEndpoint content.playerAdDisplayResponse'),
+      }).Refine(P => !!P, 'Expected SeoraksanEndpoint content.playerAdDisplayResponse').Optional(),
       livePlaybackJson: MiniSchema.Schema.Unknown()
-    }).Refine(C => !!C, 'Expected SeoraksanEndpoint content')
+    }).Refine(C => !!C.playerAdDisplayResponse || SeoraksanAliasedFlags.ParseAt(C.livePlaybackJson, []).Success, 'Expected SeoraksanEndpoint content.playerAdDisplayResponse or aliased content.livePlaybackJson')
   }).SafeParse(JSON.parse(Data)).Success
 }

@@ -54,7 +54,7 @@ Win.Uint8Array = new Proxy(Win.Uint8Array, {
           return Reflect.construct(Target, [Msg])
         case IsSeoraksanEndpoint(TextDecoderInstance):
           Msg = new TextEncoder().encode(JSON.stringify(SeoraksanEndpointBlock(JSON.parse(TextDecoderInstance) as SeoraksanEndpoint)))
-          console.debug(`[${UserscriptName}] Detected Seoraksan endpoint request with playerAdDisplayResponse`)
+          console.debug(`[${UserscriptName}] Detected Seoraksan endpoint request with ad flags`)
           // oxlint-disable-next-line typescript/no-unsafe-return 
           return Reflect.construct(Target, [Msg])
 
