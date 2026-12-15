@@ -104,7 +104,7 @@ export interface SeoraksanEndpoint {
   // oxlint-disable-next-line crackle/pascal-case
   content: {
     // oxlint-disable-next-line crackle/pascal-case
-    playerAdDisplayResponse: {
+    playerAdDisplayResponse?: {
       // oxlint-disable-next-line crackle/pascal-case
       preRoll: boolean
       // oxlint-disable-next-line crackle/pascal-case
@@ -113,12 +113,22 @@ export interface SeoraksanEndpoint {
       postRoll: boolean
     }
     // oxlint-disable-next-line crackle/pascal-case
-    livePlaybackJson: unknown
+    livePlaybackJson?: {
+      // oxlint-disable-next-line crackle/pascal-case
+      liveId: boolean
+      // oxlint-disable-next-line crackle/pascal-case
+      chatChannelId: boolean
+    }
   }
 }
 
 export function SeoraksanEndpointBlock(Data: SeoraksanEndpoint) {
-  Data.content.playerAdDisplayResponse.preRoll = false
-  Data.content.playerAdDisplayResponse.midRoll = false
+  if (Data.content.playerAdDisplayResponse) {
+    Data.content.playerAdDisplayResponse.preRoll = false
+    Data.content.playerAdDisplayResponse.midRoll = false
+  } else if (Data.content.livePlaybackJson) {
+    Data.content.livePlaybackJson.liveId = false
+    Data.content.livePlaybackJson.chatChannelId = false
+  }
   return Data
 }
